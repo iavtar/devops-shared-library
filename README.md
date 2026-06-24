@@ -143,6 +143,43 @@ reactPipeline(
 
 ---
 
+### `pythonPipeline` — Python
+
+Stages: **Checkout → Setup venv → Format Check (optional) → Lint → Test → SonarQube (optional) → Docker Build & Push (optional)**
+
+```groovy
+@Library('devops-shared-library') _
+
+pythonPipeline(
+    requirementsFile: 'requirements/dev.txt',
+    formatCheck: true,             // runs: black --check .
+    coverageReport: true,          // generates coverage.xml for Sonar
+    dockerBuild: true,
+    dockerImage: 'myorg/my-python-api',
+    dockerCredentialsId: 'dockerhub-creds',
+    sonarScan: true
+)
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `pythonVersion` | `python3` | Python binary on the agent |
+| `requirementsFile` | `requirements.txt` | pip requirements file path |
+| `useVenv` | `true` | Isolate deps in a virtualenv |
+| `lintCmd` | `flake8 .` | Lint command (set to `''` to skip) |
+| `formatCheck` | `false` | Run `black --check .` |
+| `testCmd` | `pytest --tb=short -q` | Test command |
+| `coverageReport` | `false` | Generate `coverage.xml` (needed for Sonar) |
+| `dockerBuild` | `false` | Enable Docker image build & push |
+| `dockerImage` | — | Image name, e.g. `myorg/myapp` |
+| `dockerCredentialsId` | `dockerhub-creds` | Registry credential |
+| `dockerRegistry` | — | Registry prefix (blank = Docker Hub) |
+| `sonarScan` | `false` | Run SonarQube analysis |
+| `sonarCredentialsId` | `sonar-token` | SonarQube token credential |
+| `sonarProjectKey` | `env.JOB_NAME` | SonarQube project key |
+
+---
+
 ## Jenkins Tool Configuration Required
 
 Before pipelines can pick up the right tool versions, configure these in  
@@ -187,8 +224,17 @@ javaPipeline(dockerBuild: true, dockerImage: 'myorg/api', sonarScan: true)
 reactPipeline(dockerBuild: true, dockerImage: 'myorg/frontend', envFile: 'react-env-prod')
 ```
 
+### Python API / service
+```groovy
+@Library('devops-shared-library') _
+pythonPipeline(dockerBuild: true, dockerImage: 'myorg/python-api', formatCheck: true, coverageReport: true)
+```
+
 ### Via universal router
 ```groovy
 @Library('devops-shared-library') _
 buildPipeline(type: 'react', dockerBuild: true, dockerImage: 'myorg/frontend')
+
+@Library('devops-shared-library') _
+buildPipeline(type: 'python', dockerBuild: true, dockerImage: 'myorg/python-api')
 ```
